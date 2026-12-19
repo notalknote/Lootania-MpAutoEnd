@@ -1,0 +1,62 @@
+name: Build and Release MpAutoEnd
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '發佈版本號（不含 v，例如 1.0.0）'
+        required: true
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "push" -and "${{ github.ref_name }}".StartsWith("v")) {
+            $v = "${{ github.ref_name }}".Substring(1)
+            $tag = "${{ github.ref_name }}"
+          } else {
+            $v = "${{ github.event.inputs.version }}"
+            $tag = "v$v"
+          }
+          echo "version=$v" >> $env:GITHUB_OUTPUT
+          echo "tag=$tag" >> $env:GITHUB_OUTPUT
+
+      - name: Build and package MpAutoEnd
+        shell: powershell
+        run: |
+          .\build.ps1 -Version "${{ steps.ver.outputs.version }}" -Package
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: MpAutoEnd-${{ steps.ver.outputs.tag }}
+          path: |
+            dist/MpAutoEnd.exe
+            dist/MpAutoEnd-v${{ steps.ver.outputs.version }}-win.zip
+            dist/SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: MpAutoEnd ${{ steps.ver.outputs.tag }} — LOOTANIA 路塔尼亞 HP / MP 自動補水工具
+          generate_release_notes: true
+          files: |
+            dist/MpAutoEnd.exe
+            dist/MpAutoEnd-v${{ steps.ver.outputs.version }}-win.zip
+            dist/SHA256SUMS.txt

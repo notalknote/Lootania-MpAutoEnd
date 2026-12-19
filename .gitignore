@@ -1,0 +1,20 @@
+# 編譯輸出與發佈封裝
+dist/
+bin/
+obj/
+*.exe
+*.dll
+*.pdb
+*.zip
+
+# 使用者本機設定檔（避免誤傳個人座標與視窗標題）
+config.ini
+
+# IDE 與作業系統暫存檔
+.vs/
+.vscode/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
+.DS_Store
